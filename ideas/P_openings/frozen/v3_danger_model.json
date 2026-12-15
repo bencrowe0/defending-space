@@ -1,0 +1,42 @@
+{
+ "params": {
+  "Intercept": -2.144032933160307,
+  "C(phase)[T.low_block]": -0.6165711271343627,
+  "C(phase)[T.medium_block]": -0.4424561187158147,
+  "bs(ball_h, df=4, lower_bound=-20, upper_bound=130)[0]": 5.213494785293638,
+  "bs(ball_h, df=4, lower_bound=-20, upper_bound=130)[1]": -2.6130612921699927,
+  "bs(ball_h, df=4, lower_bound=-20, upper_bound=130)[2]": 3.632367111717099,
+  "bs(ball_h, df=4, lower_bound=-20, upper_bound=130)[3]": -15.159498407027069,
+  "bs(ay, df=3, lower_bound=0, upper_bound=45)[0]": 1.2946754277897232,
+  "bs(ay, df=3, lower_bound=0, upper_bound=45)[1]": -2.8891316590195775,
+  "bs(ay, df=3, lower_bound=0, upper_bound=45)[2]": 1.379704766033306,
+  "lscore": 9.352799819649762,
+  "n_running_back": 0.04062503144396411,
+  "back_v": -0.07688572814745596,
+  "block_len": 0.020644883421218688,
+  "n_goalside": 0.023605067387728825,
+  "att_runners": -0.014579351496269575,
+  "att_near_line": 0.21599202467787187,
+  "persist": -4.5693286619671545,
+  "l_press": 0.18612794181496445
+ },
+ "extra": [
+  "n_running_back",
+  "back_v",
+  "block_len",
+  "n_goalside",
+  "att_runners",
+  "att_near_line",
+  "persist",
+  "l_press"
+ ],
+ "pick": {
+  "a": 4.0,
+  "b": 0.5,
+  "how": "softmax",
+  "temp": 0.05,
+  "reach_slack": 1.0
+ },
+ "lscore_sd": 0.20606713914855443,
+ "n": 14442
+}

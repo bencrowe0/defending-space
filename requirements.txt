@@ -1,0 +1,18 @@
+# Python 3.12+ (tested on 3.12.10). Exact versions used for the results; install with
+#   pip install -r requirements.txt
+kloppy==3.19.1
+pandas==3.1.1
+numpy==2.5.4
+matplotlib==3.11.2
+mplsoccer==1.8.1
+scipy==1.18.1
+statsmodels==0.15.0  # idea A second pass: logistic regressions, conditional logit (19 Nov 2026)
+patsy==1.0.3
+plotly==7.1.0  # idea A dashboard (19 Nov 2026)
+scikit-learn==1.9.1  # idea A model: boosted-tree yardstick (19 Nov 2026)
+accessible-space==2.1.1  # idea B fourth pass: passing lanes, time to intercept (22 Nov 2026); default parameters fitted on other data, exploration only
+numexpr==2.14.2  # accessible-space dependency
+tqdm==4.70.1  # accessible-space dependency
+pyarrow==24.0.0  # not 26.0.1: Smart App Control blocks its _compute DLL on Ben's machine (16 Nov 2026)
+# this project's own code (src/ac2)
+-e .

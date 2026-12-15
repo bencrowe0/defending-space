@@ -1,0 +1,24 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.ipynb_checkpoints/
+
+# Data never goes in the repo (competition rule; SkillCorner owns it). Downloads are cached here.
+.cache/
+data/
+*.jsonl
+*.parquet
+
+# Generated outputs (rebuilt by the scripts); figures used in the README are committed explicitly
+output/*
+!output/.gitkeep
+ideas/*/output/
+
+# OS / editors
+Thumbs.db
+desktop.ini
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,24 @@
+{
+ "form": "regain5 ~ C(phase) + ball_h + back_h + l_press + block_len",
+ "params": {
+  "Intercept": -0.2939467608896309,
+  "C(phase)[T.low_block]": -0.559195054779982,
+  "C(phase)[T.medium_block]": -0.4122324778228095,
+  "ball_h": -0.03653927472538121,
+  "back_h": 0.039738691503469516,
+  "l_press": -0.6977361535524738,
+  "block_len": 0.01559950019027522
+ },
+ "shape_terms": [
+  "back_h",
+  "l_press",
+  "block_len"
+ ],
+ "v_reg": 0.024442082890541977,
+ "n_regains_valued": 1882,
+ "n": 14442,
+ "regain_rate": 0.13031436089184323,
+ "lomo_logloss": 0.3659710678449122,
+ "lomo_logloss_base": 0.37910274683131623,
+ "note": "design only; decision log 10 Dec (B); used by v3_position's score_run_regain objective"
+}

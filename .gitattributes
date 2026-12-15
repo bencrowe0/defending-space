@@ -1,0 +1,4 @@
+# Store text files with LF whatever writes them (Python on Windows writes CRLF)
+* text=auto eol=lf
+*.parquet binary
+*.png binary

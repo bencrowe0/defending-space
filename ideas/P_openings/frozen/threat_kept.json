@@ -1,0 +1,1 @@
+{"kept": ["defence", "arriving", "open_so_far", "pressure"], "groups": {"defence": ["n_running_back", "back_v", "block_len", "n_goalside"], "arriving": ["att_runners", "att_near_line"], "open_so_far": ["persist"], "pressure": ["l_press"]}}
