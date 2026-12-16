@@ -546,7 +546,9 @@ def fig2_locked(m, f, layout=FIG2_LAYOUT, run=""):
         ax.set_title(h + "\n", fontsize=13, loc="left", fontweight="bold")
         ax.text(0, 1.01, s_, transform=ax.transAxes, fontsize=15 if big else 11, color=ATT if big else MUTED,
                 fontweight="bold" if big else None)
-    axs[0].text(0, 1.17, f"Where the defending players could have been, in the {d['tu']:.1f} s they had",
+    # "in X s", not "in the X s they had": X is the time on the ball clipped to 0.7-2.3 s (the Fig 2 moment's
+    # attacker had the ball 5.6 s), so it's the time the advice allows (goal review, 15 Dec)
+    axs[0].text(0, 1.17, f"Where the defending players could have been, in {d['tu']:.1f} s",
                 fontsize=16, fontweight="bold", transform=axs[0].transAxes)
     h = [Line2D([], [], marker="o", ls="", color=BLUE, ms=9, label="defending player"),
          Line2D([], [], marker="X", ls="", color=ATT, ms=9, label="attacker"),
@@ -562,7 +564,7 @@ def fig2_locked(m, f, layout=FIG2_LAYOUT, run=""):
                 "where they really were. Danger = predicted chance of a shot or box entry in the next 10 s.", fontsize=9.5,
                 color=MUTED, ha="center", transform=axs[1].transAxes)
     WR.mkdir(parents=True, exist_ok=True)
-    name = "fig_readme_2" + ("" if layout == FIG2_LAYOUT else f"_{layout}")
+    name = "fig_readme_2_panels" + ("" if layout == FIG2_LAYOUT else f"_{layout}")
     if run or (m, f) != FIG2_DEFAULT:
         out = WR / "fig2_options"
         out.mkdir(parents=True, exist_ok=True)
@@ -572,11 +574,56 @@ def fig2_locked(m, f, layout=FIG2_LAYOUT, run=""):
         print(f"{name}.png: danger {d['pa']:.3f} -> {d['p1']:.3f}, {int(d['moved'].sum())} moved")
         return
     fig.savefig(WR / f"{name}.png", dpi=130, bbox_inches="tight")
-    if layout == FIG2_LAYOUT:        # the README's copy (output/ is gitignored); the run script rebuilds it
-        DOCFIG.mkdir(parents=True, exist_ok=True)
-        fig.savefig(DOCFIG / "fig_readme_2.png", dpi=130, bbox_inches="tight")
     plt.close(fig)
     print(f"{name}.png: {m}:{f}, danger {d['pa']:.3f} -> {d['p1']:.3f}, {int(d['moved'].sum())} moved")
+
+
+HOLLOW = dict(s=68, lw=1.8)       # where a moved defender really was: a hollow blue circle (Ben, 15 Dec: "the hollow is
+                                  # where they were and the solid is where the advice moves them"); s=68 so its outer
+                                  # edge matches a solid dot (s=95 less its white rim; Ben 15 Dec: "the same size")
+
+
+def fig2_single(m=FIG2_DEFAULT[0], f=FIG2_DEFAULT[1]):
+    """README figure 2 since 15 Dec: one pitch (figures are one panel each, Cup 1.0 rule; see `fig1_bars`). The map
+    after the moves (red squares, the locked look's shading; Ben 15 Dec), each defender where the advice puts them (solid;
+    unmoved ones stay where they were) and, for those it moves, a line from where they really were (hollow; Ben,
+    15 Dec, swapped from the first draw); the danger before and after in the title.
+    Same run and numbers as `fig2_locked`, whose three-panel look stays as an option (`fig2 --panels`)."""
+    d = moment2(m, f)
+    L, W = d["L"], d["W"]
+    fig, ax = plt.subplots(figsize=(10, 8.6))
+    pitch_over(ax, L, W)
+    tiles(ax, W, d["cells"], d["red1"], d["T1"], norm=d["norm"])     # the map after the moves (Ben, 15 Dec)
+    P0, P1, mv = d["P0"], d["P1"], d["moved"]
+    for i in np.where(mv)[0]:
+        ax.plot([P0[i, 0], P1[i, 0]], [P0[i, 1] + W / 2, P1[i, 1] + W / 2], color=BLUE, lw=1.6, zorder=4)
+    ax.scatter(P0[mv, 0], P0[mv, 1] + W / 2, s=HOLLOW["s"], facecolor="white", edgecolor=BLUE, lw=HOLLOW["lw"],
+               zorder=5)
+    bodies(ax, P1, d["A"], d["ball"], W, d["K"])
+    ax.set_xlim(-2, L / 2 + X_PAST_HALF)
+    ax.set_ylim(-2, W + 2)
+    ax.text(0, 1.1, f"Where the defending players could have moved, in {d['tu']:.1f} s", fontsize=14,
+            fontweight="bold", transform=ax.transAxes)
+    ax.text(0, 1.03, f"danger {d['pa']:.1%} → {d['p1']:.1%} with the moves", fontsize=15, fontweight="bold",
+            color=ATT, transform=ax.transAxes)
+    h = [Line2D([], [], marker="o", ls="", color=BLUE, ms=9, label="defending player, where the advice puts them"),
+         Line2D([], [], color=BLUE, lw=1.6, marker="o", mfc="white", mec=BLUE, mew=1.8, ms=7.6,
+                label="where a moved player really was"),
+         Line2D([], [], marker="X", ls="", color=ATT, ms=9, label="attacker"),
+         Line2D([], [], marker="o", ls="", color="black", ms=6, label="ball"),
+         Patch(color="#ff8787", alpha=GRADE_A, label="space the attackers can get to first after the moves (darker = more dangerous)")]
+    ax.legend(handles=h, loc="upper left", bbox_to_anchor=(0, -0.01), ncol=2, frameon=False, fontsize=10.5)
+    ax.text(0, -0.2, "Own goal on the left. A build match: shown, not tested. The goalkeeper and attackers stay where "
+            "they were.\nDanger = predicted chance of a shot or box entry in the next 10 s.", fontsize=9, color=MUTED,
+            transform=ax.transAxes)
+    WR.mkdir(parents=True, exist_ok=True)
+    DOCFIG.mkdir(parents=True, exist_ok=True)               # the README's copy (output/ is gitignored)
+    outs = ((WR / "fig_readme_2.png", DOCFIG / "fig_readme_2.png") if (m, f) == FIG2_DEFAULT
+            else (WR / f"fig2_single_{m}_{f}.png",))        # another moment never overwrites the README copy
+    for p in outs:
+        fig.savefig(p, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    print(f"fig_readme_2.png (single): {m}:{f}, danger {d['pa']:.3f} -> {d['p1']:.3f}, {int(mv.sum())} moved")
 
 
 # ------------------------------------------------------------------------- figure 1: same ball, different shape
@@ -743,10 +790,49 @@ def line_pairs(d):
     return pairs
 
 
+def fig1_bars():
+    """README figure 1 since 15 Dec: the three thirds' bar chart alone. The organiser ruled on Discord (15 Dec) that
+    figure rules are as in Cup 1.0, where panels (a, b, c) count as separate figures, so the README's figures are one
+    panel each (Ben, 15 Dec: "Draw the panels as recommended"). Same numbers and rule as `fig1_same_ball`; the
+    three-panel look with the example pair stays as an option (`fig1-same --panels`) and goes in the video."""
+    head, lo, hi, pairs, d = same_ball()
+    line_pairs(d)                                               # the 14 Dec pairs file is still checked on rebuild
+    fig, ax = plt.subplots(figsize=(7.6, 5.6))
+    ax.set_axisbelow(True)                                      # gridlines behind the bars
+    ax.grid(axis="y", color="#e9ecef", lw=0.8)
+    for i, c in enumerate(["#ffc9c9", "#ff8787", "#f03e3e"]):
+        ax.bar(i, head[i] * 100, width=0.62, color=c)
+        ax.plot([i, i], [lo[i] * 100, hi[i] * 100], color="#555555", lw=1.2, zorder=3, solid_capstyle="butt")
+        ax.text(i + 0.06, hi[i] * 100 + 0.35, f"{head[i]:.1%}", ha="center", fontsize=15, fontweight="bold",
+                color=INK)
+    ax.set_xticks(range(3), ["mild", "in between", "very"], fontsize=11.5)
+    ax.set_xlabel("how dangerous the space the defending shape left the attackers", fontsize=11, color=MUTED)
+    ax.set_yticks([0, 5, 10, 15], ["0%", "5%", "10%", "15%"], fontsize=9.5, color=MUTED)
+    ax.set_ylim(0, 15.5)
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+    ax.spines["bottom"].set_color("#bbbbbb")
+    ax.tick_params(length=0)
+    ax.text(0, 1.13, "How often a shot or box entry followed within 10 s", fontsize=14, fontweight="bold",
+            transform=ax.transAxes)
+    ax.text(0, 1.035, f"{32813:,} moments in the 14 test matches, each compared only with moments where the ball's\n"
+            "position and the block gave a similar chance of danger", fontsize=10, color=MUTED,
+            transform=ax.transAxes)
+    ax.text(0, -0.2, "Grey lines: 95% intervals (2,000 resamples of the matches).", fontsize=9, color=MUTED,
+            transform=ax.transAxes)
+    WR.mkdir(parents=True, exist_ok=True)
+    DOCFIG.mkdir(parents=True, exist_ok=True)                   # the README's copy (output/ is gitignored)
+    for p in (WR / "fig_readme_1.png", DOCFIG / "fig_readme_1.png"):
+        fig.savefig(p, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    print(f"fig_readme_1.png (bars): {head[0]:.3f} / {head[1]:.3f} / {head[2]:.3f}")
+
+
 def fig1_same_ball(first=False, dashed=False):
-    """README figure 1: two held-out moments with the ball and the back line in the same place (Ben's pair, second
-    draw), and the three thirds. Earlier looks kept as options: `first`, the first draw's pair (ball only);
-    `dashed`, Ben's pair with each back line dashed (dropped 14 Dec, Ben: "don't draw the backine height line")."""
+    """The three-panel figure 1 (README figure 1 from 13 to 15 Dec; now an option, `fig1-same --panels`, for the
+    video): two held-out moments with the ball and the back line in the same place (Ben's pair, second draw), and the
+    three thirds. Earlier looks kept as options: `first`, the first draw's pair (ball only); `dashed`, Ben's pair with
+    each back line dashed (dropped 14 Dec, Ben: "don't draw the backine height line")."""
     head, lo, hi, pairs, d = same_ball()
     if first:
         a, b, ma, mb, dist = pairs[SB_PICK - 1]
@@ -754,7 +840,7 @@ def fig1_same_ball(first=False, dashed=False):
     else:
         a, b, ma, mb, dist, dl = line_pairs(d)[LP_PICK - 1]
         sub = "ball and back line in a similar place"
-        lines, name = ((a.back_h, b.back_h), "fig_readme_1_lines.png") if dashed else (None, "fig_readme_1.png")
+        lines, name = ((a.back_h, b.back_h), "fig_readme_1_lines.png") if dashed else (None, "fig_readme_1_panels.png")
     on = np.r_[ma["T"][ma["red"]], mb["T"][mb["red"]]]
     norm = plt.Normalize(on.min(), on.max())                    # one red scale for both pitches
     fig, axs = plt.subplots(1, 3, figsize=(18, 6.8), gridspec_kw=dict(width_ratios=[1, 1, 0.8]))
@@ -784,10 +870,11 @@ def fig1_same_ball(first=False, dashed=False):
     ax.tick_params(length=0)
     ax.set_title("How often a shot or box entry\nfollowed within 10 s\n", fontsize=12.5, loc="left", fontweight="bold")
     axs[0].text(0, 1.27, "Same ball, different shape", fontsize=17, fontweight="bold", transform=axs[0].transAxes)
-    where = "the ball in a similar place" if first else "the ball and the back line in a similar place"
-    axs[0].text(0, 1.155, f"With {where}, the more dangerous the space the defending shape leaves,\n"
-                "the more often danger follows. 14 test matches.", fontsize=11, color=INK,
-                transform=axs[0].transAxes)
+    # 15 Dec (goal review of the README): the bars compare moments within groups of similar ball position and block,
+    # not of similar back line, so the top line says what the bars do; the pair's own subtitles stay (true for it)
+    axs[0].text(0, 1.155, "Comparing only moments where the ball's position and the block gave a similar chance of "
+                "danger,\nthe more dangerous the space the defending shape leaves, the more often danger follows. "
+                "14 test matches.", fontsize=11, color=INK, transform=axs[0].transAxes)
     leg = [Line2D([], [], marker="o", ls="", color=BLUE, ms=9, label="defending player"),
            Line2D([], [], marker="X", ls="", color=ATT, ms=9, label="attacker"),
            Line2D([], [], marker="o", ls="", color="black", ms=6, label="ball")]
@@ -802,9 +889,6 @@ def fig1_same_ball(first=False, dashed=False):
                 f"{lo[2]:.1%}-{hi[2]:.1%}.", fontsize=8.5, color=MUTED, transform=axs[2].transAxes)
     WR.mkdir(parents=True, exist_ok=True)
     fig.savefig(WR / name, dpi=130, bbox_inches="tight")
-    if name == "fig_readme_1.png":
-        DOCFIG.mkdir(parents=True, exist_ok=True)               # the README's copy (output/ is gitignored)
-        fig.savefig(DOCFIG / name, dpi=130, bbox_inches="tight")
     plt.close(fig)
     print(f"{name}: {a.match_id}:{a.frame} vs {b.match_id}:{b.frame} (balls {dist:.1f} m apart); "
           f"{head[0]:.3f} / {head[1]:.3f} / {head[2]:.3f}")
@@ -818,7 +902,10 @@ def mf(s):
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "fig2"
     if cmd == "fig1-same":
-        fig1_same_ball(first="--first" in sys.argv, dashed="--lines" in sys.argv)
+        if any(a in sys.argv for a in ("--panels", "--first", "--lines")):
+            fig1_same_ball(first="--first" in sys.argv, dashed="--lines" in sys.argv)
+        else:
+            fig1_bars()
     elif cmd == "fig1-candidates":
         fig1_candidates()
     elif cmd == "fig1":
@@ -830,6 +917,8 @@ if __name__ == "__main__":
         mo = mf(args[0]) if args else FIG2_DEFAULT
         if "--old" in sys.argv:          # earlier looks, kept as options (memory: visual variants as options)
             fig2(*mo, shade="pale" if "--pale" in sys.argv else "tone", trade="--trade" in sys.argv)
+        elif not any(a.startswith(("--panels", "--layout=", "--run=")) for a in sys.argv):
+            fig2_single(*mo)             # the README's figure 2 since 15 Dec
         else:
             lay = next((a[9:] for a in sys.argv if a.startswith("--layout=")), FIG2_LAYOUT)
             run = next((a[6:] for a in sys.argv if a.startswith("--run=")), "")
